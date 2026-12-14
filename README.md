@@ -20,4 +20,21 @@ This repository holds the custom qmk firmware of my personal keyboard, here are 
   * Numpad layer: giving you access to a full numpad embedded in the middle of the keyboard (just below the '7'-'8'-'9' keys)
   * Special functions layer: to control the reset of the Keyboard's MCU, PC power and activation/deactivation of the mouse buttons
 
+# Building
+This repository only contains the keyboard folder. It builds against QMK **0.13.38** (August 2021); newer QMK versions renamed several keycodes and moved settings to `info.json`, so they will not build it as-is.
 
+```sh
+git clone --branch 0.13.38 https://github.com/qmk/qmk_firmware
+cd qmk_firmware
+git submodule update --init lib/lufa lib/printf
+cp -r ../keebodrd-qmk-fw/keyboards/keebodrd keyboards/
+python3 -m venv .venv
+. .venv/bin/activate
+pip install -r requirements.txt
+make keebodrd:default
+teensy_loader_cli -mmcu=atmega32u4 -w -v keebodrd_default.hex
+```
+
+With recent toolchains, two workarounds are needed:
+- GCC 16 fails on an unused variable in `tmk_core/protocol/lufa/lufa.c`; build with `make keebodrd:default EXTRAFLAGS=-Wno-error=unused-but-set-variable`.
+- Python 3.14 removed `ast.Num`, used in `lib/python/qmk/math.py`; replace `ast.Num` with `ast.Constant` and `node.n` with `node.value` there.

@@ -66,17 +66,19 @@ void led_routines(void);
 void deactivateD6(void);
 void activateD6(void);
 
+void keyboard_post_init_user(void) {
+	setPinOutput(D6);
+	writePinLow(D6);
+}
+
 bool process_record_user(uint16_t keycode, keyrecord_t *record) {
 	switch(keycode) {
 		case KC_SHLK:
 			if(record->event.pressed) { // notice the order
 				leds = host_keyboard_led_state();
-				if(leds.scroll_lock) // BUG: scroll lock false
-					third_blink_enable = true;
-			        if(leds.caps_lock)
-					second_blink_enable = true;
-				if(leds.num_lock)
-					first_blink_enable = true;
+				third_blink_enable = leds.scroll_lock;
+				second_blink_enable = leds.caps_lock;
+				first_blink_enable = leds.num_lock;
 				blink_enable = true;
 				deactivateD6();
 				key_timer = timer_read();
@@ -101,6 +103,9 @@ bool process_record_user(uint16_t keycode, keyrecord_t *record) {
 			return true;
 			break;
 		default:
+			if(blink_enable) {
+				return true;
+			}
 			if(record->event.pressed) {
 				writePinHigh(D6);
 			} else { // when releasing
@@ -156,12 +161,10 @@ void triple_led_blink(uint16_t cur_time) {
 	if(!first_blink_enable &&
 			!second_blink_enable &&
 			!third_blink_enable) {
-		switch(cur_time) {
-			case 901 ... 1050:
-				deactivateD6();
-				key_timer = 0;
-				blink_enable = false;
-				break;
+		if(cur_time > 900) {
+			deactivateD6();
+			key_timer = 0;
+			blink_enable = false;
 		}
 	}
 }
